@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hayula-nabdh"
+version = "1.0.0"
+description = "Hayula Nabdh (هيولى نبض) — Local-first personal AI agent with mobile widgets, Spaces, voice avatar & Hayula Agent Network."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+desktop = ["pywebview>=5.0"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+nabdh = "nabdh.cli:main"
+hayula-nabdh = "nabdh.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["nabdh*"]
+
+[tool.setuptools.package-data]
+nabdh = ["web/*", "web/icons/*"]

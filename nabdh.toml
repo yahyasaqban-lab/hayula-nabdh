@@ -1,0 +1,5 @@
+# Hayula Nabdh (هيولى نبض) — cross-platform desktop & mobile PWA config
+name = "Hayula Nabdh"
+arabic_name = "هيولى نبض"
+entry = "app.py"
+port = 8777

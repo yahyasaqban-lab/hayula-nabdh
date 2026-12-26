@@ -1,0 +1,61 @@
+# 🐉 Hayula Nabdh · هيولى نبض
+
+**Pulse — Your local-first personal AI agent for mobile & desktop.**  
+Combines proactive background briefings, watchers, and approval gates with **Muse-style mobile widgets, generative Spaces, an expressive Voice Avatar, Goal Action Plans, and Hayula Agent Network coordination**. Zero cloud required.
+
+**نبض — وكيلك الشخصي المحلي للجوال وسطح المكتب.**  
+يجمع بين الملخصات الاستباقية وبوابة الموافقات، وبين **ودجات الجوال القابلة للتخصيص، المساحات التفاعلية (Spaces)، الأفاتار الصوتي الحي، خطط الأهداف، وشبكة وكلاء هيولى وتذاكرها** — يعمل محلياً بالكامل بدون سحابة.
+
+---
+
+## ✨ What's Inside
+
+| Capability | Details |
+| :--- | :--- |
+| ⊞ **Mobile Widget Grid (PWA)** | Installable on iOS, Android, Termux & Desktop. Toggle, reorder, and resize widgets (`Pulse & Voice`, `Morning Brief`, `Approvals`, `Goals Ring`, `Pinned Spaces`, `Hayula Network`, `Tickets`, `Activity Feed`) |
+| ✨ **Muse Spaces Builder** | Describe any tracker, budget, trip planner, deals watch, or mood board in chat or Spaces — Nabdh builds & pins an interactive Space immediately |
+| 🎙️ **Expressive Voice Avatar** | Animated Dragon-Pulse orb with reactive states (`idle`, `listening`, `thinking`, `speaking`), Web Speech dictation & spoken replies |
+| 🎯 **Proactive Goals & Handoff** | Multi-step action plans with live progress rings, background browser tasks, and Take Over / Hand Back handoff protocol |
+| 🛡️ **Approval Gate & Safety Guard** | One-tap approve/reject cards, AI auto-approve classifier, standing rules, 9-pattern PII/secret redactor, per-connector permissions (`read_only` / `ask` / `auto`) & one-tap revoke |
+| 🕸️ **Hayula Agent Network** | Live bridge to **Local AI Studio (`:8080`)**, **Ollama (`:11434`)**, **Hayula Agents (`:5050`)**, **Uta (`:8765` / A2A `:8650`)**, **Hayula Ticket (`:9042`)**, and trusted peer agents |
+| 📱 **Native Mobile Companion** | Included Flutter mobile app scaffold in [`mobile/`](mobile/README.md) with OS Home-Screen Widget snapshot bridge (`Android Glance` / `iOS WidgetKit`) |
+| 🌍 **Arabic-First Bilingual** | Instant `العربية (RTL)` ↔ `English (LTR)` switcher matching the HayulaLab obsidian + mint aesthetic |
+
+---
+
+## 🚀 Quick Start
+
+```bash
+# Run on desktop (native pywebview window, falls back to browser)
+python3 app.py
+
+# Run for your phone over LAN / Termux (install as PWA via Add to Home Screen)
+python3 app.py --headless --host 0.0.0.0 --port 8777
+
+# Or via CLI
+python3 -m nabdh.cli serve --host 0.0.0.0 --port 8777
+python3 -m nabdh.cli status
+python3 -m nabdh.cli spaces --build "Monthly Budget & Deals"
+python3 -m nabdh.cli goals --add "Monitor Mac Studio prices"
+python3 -m nabdh.cli network
+```
+
+State lives in `~/.nabdh/` (override with `NABDH_HOME`).
+
+---
+
+## 📱 Running on Your Phone
+
+1. **Instant Mobile PWA (iOS & Android)**: Run `python3 app.py --headless --host 0.0.0.0` (or expose securely via `cloudflared` tunnel + API key), open `http://<YOUR-LAN-IP>:8777` on your phone, and tap **Add to Home Screen**.
+2. **Android Termux**: Run `python3 app.py --headless` right on-device and open `http://127.0.0.1:8777`.
+3. **Native Flutter App**: See [`mobile/README.md`](mobile/README.md) to build the Android/iOS app and enable native OS home-screen widgets.
+
+---
+
+## 🧪 Tests
+
+```bash
+python3 -m pytest -v
+```
+
+Part of the **HayulaLab** sovereign local AI ecosystem 🐉.

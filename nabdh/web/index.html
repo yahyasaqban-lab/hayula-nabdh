@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Hayula Nabdh · هيولى نبض</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/static/icons/nabdh-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- Desktop Side Rail -->
+    <aside class="side-rail" aria-label="Navigation">
+      <div class="brand-lockup" style="padding: 4px 8px 14px">
+        <img src="/static/icons/nabdh-icon.svg" alt="" class="brand-icon" aria-hidden="true">
+        <div>
+          <div class="brand-title" id="rail-brand-title">هيولى نبض</div>
+          <span class="brand-sub" data-i18n="subtitle">نبض · وكيلك الشخصي المحلي</span>
+        </div>
+      </div>
+
+      <button type="button" class="rail-btn active" data-tab="home"><span>⚡</span><span data-i18n="tab_home">الرئيسية والودجات</span></button>
+      <button type="button" class="rail-btn" data-tab="chat"><span>💬</span><span data-i18n="tab_chat">المحادثة والصوت</span></button>
+      <button type="button" class="rail-btn" data-tab="spaces"><span>✨</span><span data-i18n="tab_spaces">المساحات (Spaces)</span></button>
+      <button type="button" class="rail-btn" data-tab="goals"><span>🎯</span><span data-i18n="tab_goals">الأهداف والموافقات</span><span class="widget-badge danger" id="rail-pending-badge" style="display:none;margin-inline-start:auto">0</span></button>
+      <button type="button" class="rail-btn" data-tab="control"><span>🕸️</span><span data-i18n="tab_control">الشبكة والتحكم</span></button>
+
+      <div class="rail-section" data-i18n="pinned_spaces">المساحات المثبتة</div>
+      <div id="rail-spaces" class="stack-list"></div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="content-col">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <img src="/static/icons/nabdh-icon.svg" alt="" class="brand-icon" aria-hidden="true">
+          <div>
+            <div class="brand-title" id="top-brand-title">هيولى نبض</div>
+            <span class="brand-sub" id="top-status-sub" data-i18n="subtitle">نبض · وكيلك الشخصي المحلي</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="pill-btn accent" id="btn-open-voice" aria-label="Voice Mode">
+            <span aria-hidden="true">🎙️</span><span data-i18n="voice_btn">صوت</span>
+          </button>
+          <button type="button" class="pill-btn" id="btn-customize-widgets" aria-label="Customize Widgets">
+            <span aria-hidden="true">⊞</span><span data-i18n="widgets_btn">الودجات</span>
+          </button>
+          <button type="button" class="pill-btn" id="btn-toggle-lang">EN</button>
+          <span class="pulse-dot" id="conn-dot" title="Connection status"></span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <!-- VIEW 1: HOME WIDGET GRID -->
+        <section id="view-home" class="view active" aria-label="Home Widgets">
+          <div id="home-widget-grid" class="widget-grid"></div>
+        </section>
+
+        <!-- VIEW 2: CONVERSATIONAL CHAT -->
+        <section id="view-chat" class="view" aria-label="Chat">
+          <div class="chat-wrap">
+            <div class="card">
+              <div class="row-between">
+                <div>
+                  <strong data-i18n="chat_title">تحدث مع هيولى نبض</strong>
+                  <div class="muted" data-i18n="chat_hint">اطلب ملخصاً، أنشئ مساحة (Space)، أضف هدفاً، أو افتح تذكرة هيولى</div>
+                </div>
+                <button type="button" class="pill-btn accent" onclick="openVoiceDialog()">🎙️ <span data-i18n="live_avatar">الأفاتار الصوتي</span></button>
+              </div>
+              <div class="quick-pills">
+                <button type="button" class="pill-btn" onclick="sendQuickPrompt('build space: Daily Reading & Focus Tracker')">✨ <span data-i18n="qp_space">اصنع مساحة تركيز</span></button>
+                <button type="button" class="pill-btn" onclick="sendQuickPrompt('goal: Track weekly server health & backups')">🎯 <span data-i18n="qp_goal">أضف هدفاً</span></button>
+                <button type="button" class="pill-btn" onclick="sendQuickPrompt('ticket: Review mobile PWA notifications')">📋 <span data-i18n="qp_ticket">افتح تذكرة</span></button>
+              </div>
+            </div>
+
+            <div id="chat-stream" class="chat-stream"></div>
+
+            <form id="chat-form" class="chat-composer">
+              <input id="chat-input" type="text" autocomplete="off" placeholder="اكتب رسالتك أو صف مساحة ليبنيها نبض..." data-i18n-placeholder="chat_placeholder">
+              <button type="button" class="btn sm" id="btn-chat-mic" aria-label="Voice input">🎙️</button>
+              <button type="submit" class="btn primary sm" data-i18n="send">إرسال</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- VIEW 3: SPACES (MUSE MINI-APPS) -->
+        <section id="view-spaces" class="view" aria-label="Spaces">
+          <div class="card" style="margin-bottom:14px">
+            <div class="row-between" style="margin-bottom:10px">
+              <div>
+                <h2 style="font-size:1.05rem" data-i18n="spaces_heading">✨ المساحات التفاعلية (Muse Spaces)</h2>
+                <p class="muted" data-i18n="spaces_sub">صف أي متابع، ميزانية، مخطط رحلات أو لوحة أفكار وسيبنيها نبض فوراً</p>
+              </div>
+              <button type="button" class="btn primary sm" onclick="openSpaceBuilder()">+ <span data-i18n="new_space">مساحة جديدة</span></button>
+            </div>
+            <div id="spaces-grid" class="spaces-shelf"></div>
+          </div>
+
+          <div id="space-detail-card" class="card" style="display:none"></div>
+        </section>
+
+        <!-- VIEW 4: GOALS, APPROVALS, TASKS & SCREEN -->
+        <section id="view-goals" class="view" aria-label="Goals and Approvals">
+          <div class="quick-pills" style="margin-bottom:14px">
+            <button type="button" class="pill-btn accent" data-subtab="sub-approvals" onclick="switchSubtab('sub-approvals', this)">🛡️ <span data-i18n="sub_approvals">الموافقات والأفعال</span></button>
+            <button type="button" class="pill-btn" data-subtab="sub-goals" onclick="switchSubtab('sub-goals', this)">🎯 <span data-i18n="sub_goals">خطط الأهداف</span></button>
+            <button type="button" class="pill-btn" data-subtab="sub-tasks" onclick="switchSubtab('sub-tasks', this)">🌐 <span data-i18n="sub_tasks">المهام والتسليم (Handoff)</span></button>
+            <button type="button" class="pill-btn" data-subtab="sub-screen" onclick="switchSubtab('sub-screen', this)">👁️ <span data-i18n="sub_screen">وعي الشاشة والأمان</span></button>
+          </div>
+
+          <!-- Subtab: Approvals & Quick Action -->
+          <div id="sub-approvals" class="subview">
+            <div class="card" style="margin-bottom:14px">
+              <div class="row-between" style="margin-bottom:10px">
+                <h2 style="font-size:1rem" data-i18n="pending_approvals">بوابة الموافقات الفورية</h2>
+                <button type="button" class="btn sm" onclick="refreshAll()">↻</button>
+              </div>
+              <div id="approvals-list" class="stack-list"></div>
+            </div>
+
+            <div class="card">
+              <h2 style="font-size:1rem;margin-bottom:8px" data-i18n="queue_action_title">تنفيذ أو جدولة إجراء (مع فحص الأمان والتصنيف الذكي)</h2>
+              <div class="widget-grid">
+                <div>
+                  <label class="field-lbl" for="act-kind" data-i18n="action_kind">النوع</label>
+                  <select id="act-kind">
+                    <option value="notification">notification</option>
+                    <option value="open_url">open_url</option>
+                    <option value="shell">shell</option>
+                    <option value="send_email">send_email</option>
+                    <option value="type_text">type_text</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-lbl" for="act-target" data-i18n="action_target">الهدف (اختياري)</label>
+                  <input id="act-target" placeholder="https://... / command / recipient">
+                </div>
+              </div>
+              <label class="field-lbl" for="act-desc" data-i18n="action_desc">الوصف</label>
+              <input id="act-desc" placeholder="Describe the action...">
+              <div class="row-actions" style="margin-top:10px">
+                <button type="button" class="btn primary" onclick="submitAction()" data-i18n="run_or_queue">تشغيل / طلب موافقة</button>
+              </div>
+              <div id="act-result" style="margin-top:10px"></div>
+            </div>
+          </div>
+
+          <!-- Subtab: Goals -->
+          <div id="sub-goals" class="subview" style="display:none">
+            <div class="card" style="margin-bottom:14px">
+              <div class="row-between" style="margin-bottom:8px">
+                <h2 style="font-size:1rem" data-i18n="goals_title">🎯 الأهداف الاستباقية وخطط العمل</h2>
+                <button type="button" class="btn primary sm" onclick="openGoalDialog()">+ <span data-i18n="new_goal">هدف جديد</span></button>
+              </div>
+              <div id="goals-list" class="stack-list"></div>
+            </div>
+          </div>
+
+          <!-- Subtab: Browser Tasks & Handoff -->
+          <div id="sub-tasks" class="subview" style="display:none">
+            <div class="card" style="margin-bottom:14px">
+              <h2 style="font-size:1rem;margin-bottom:8px" data-i18n="browser_task_title">🌐 مهام الخلفية وبروتوكول التسليم (Take Over / Hand Back)</h2>
+              <div class="row-actions">
+                <input id="task-goal" placeholder="e.g. Compare top 3 local LLM laptops" style="flex:1;min-inline-size:200px">
+                <button type="button" class="btn primary" onclick="submitBrowserTask()" data-i18n="queue_task">إضافة مهمة</button>
+              </div>
+            </div>
+            <div id="tasks-list" class="stack-list"></div>
+          </div>
+
+          <!-- Subtab: Screen & Safety -->
+          <div id="sub-screen" class="subview" style="display:none">
+            <div class="widget-grid">
+              <div class="card">
+                <h2 style="font-size:1rem;margin-bottom:8px" data-i18n="screen_title">👁️ وعي الشاشة المحلي (VLM)</h2>
+                <input id="screen-q" placeholder="What am I working on?">
+                <div class="row-actions" style="margin-top:10px">
+                  <button type="button" class="btn primary sm" onclick="checkScreen()" data-i18n="see_screen">تحليل الشاشة</button>
+                </div>
+                <div id="screen-result" style="margin-top:10px"></div>
+              </div>
+
+              <div class="card">
+                <h2 style="font-size:1rem;margin-bottom:8px" data-i18n="safety_title">🛡️ ماسح البيانات الحساسة</h2>
+                <textarea id="safety-input" rows="3" placeholder="Paste text to scan for cards, keys, SSN, tokens..."></textarea>
+                <div class="row-actions" style="margin-top:10px">
+                  <button type="button" class="btn primary sm" onclick="runSafetyScan()" data-i18n="scan_btn">فحص وإخفاء</button>
+                </div>
+                <div id="safety-result" style="margin-top:10px"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: HAYULA NETWORK, TICKETS, CONNECTORS & PERSONA -->
+        <section id="view-control" class="view" aria-label="Network and Settings">
+          <div class="widget-grid">
+            <!-- Hayula Stack & Peer Network -->
+            <div class="card wide">
+              <div class="row-between" style="margin-bottom:10px">
+                <div>
+                  <h2 style="font-size:1rem" data-i18n="network_title">🕸️ شبكة وكلاء هيولى (Hayula Agent Network)</h2>
+                  <p class="muted" data-i18n="network_sub">تكامل حي مع Hayula Stack و Hayula Ticket ووكلاء الأصدقاء الموثوقين</p>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="btn sm" onclick="refreshAll()">↻</button>
+                  <button type="button" class="btn primary sm" onclick="openPeerDialog()">+ <span data-i18n="add_peer">ربط وكيل</span></button>
+                </div>
+              </div>
+              <div id="network-nodes-full" class="node-grid"></div>
+              <div id="network-peers-list" class="stack-list" style="margin-top:12px"></div>
+            </div>
+
+            <!-- Hayula Tickets -->
+            <div class="card wide">
+              <div class="row-between" style="margin-bottom:10px">
+                <h2 style="font-size:1rem" data-i18n="tickets_title">📋 تذاكر أقسام هيولى (Hayula Tickets :9042)</h2>
+                <button type="button" class="btn primary sm" onclick="openTicketDialog()">+ <span data-i18n="new_ticket">تذكرة جديدة</span></button>
+              </div>
+              <div id="tickets-list-full" class="stack-list"></div>
+            </div>
+
+            <!-- Connectors with Permissions & Revoke -->
+            <div class="card wide">
+              <div class="row-between" style="margin-bottom:10px">
+                <div>
+                  <h2 style="font-size:1rem" data-i18n="connectors_title">🔌 التطبيقات المربوطة وصلاحياتها</h2>
+                  <p class="muted" data-i18n="connectors_sub">تحكم في كل تطبيق: قراءة فقط، استئذان، أو تلقائي — مع إلغاء الربط بضغطة واحدة</p>
+                </div>
+                <button type="button" class="btn primary sm" onclick="openConnectorDialog()">+ <span data-i18n="link_app">ربط تطبيق</span></button>
+              </div>
+              <div id="connectors-list-full" class="stack-list"></div>
+            </div>
+
+            <!-- Personalize Nabdh -->
+            <div class="card wide">
+              <h2 style="font-size:1rem;margin-bottom:8px" data-i18n="persona_title">🐉 تخصيص وكيلك (الاسم، الشخصية، الصوت)</h2>
+              <div class="widget-grid">
+                <div>
+                  <label class="field-lbl" for="prof-name-ar" data-i18n="agent_name_ar">اسم الوكيل بالعربية</label>
+                  <input id="prof-name-ar">
+                </div>
+                <div>
+                  <label class="field-lbl" for="prof-name-en" data-i18n="agent_name_en">Agent Name (English)</label>
+                  <input id="prof-name-en">
+                </div>
+                <div>
+                  <label class="field-lbl" for="prof-persona" data-i18n="persona_mode">نمط الشخصية</label>
+                  <select id="prof-persona">
+                    <option value="proactive">Proactive Companion / رفيق استباقي</option>
+                    <option value="executive">Executive Chief / مساعد تنفيذي</option>
+                    <option value="coach">Habit & Focus Coach / مدرب عادات وتركيز</option>
+                    <option value="friendly">Warm & Casual / ودود ومبسط</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-lbl" for="prof-model" data-i18n="default_model">النموذج المحلي الافتراضي</label>
+                  <input id="prof-model" placeholder="qwen4:35b-a3b">
+                </div>
+              </div>
+              <label class="field-lbl" for="prof-tone" data-i18n="tone_lbl">تعليمات الأسلوب والصوت</label>
+              <textarea id="prof-tone" rows="2"></textarea>
+              <div class="row-actions" style="margin-top:12px">
+                <button type="button" class="btn primary" onclick="savePersonaProfile()" data-i18n="save_profile">حفظ التخصيص</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Floating Bottom Tab Bar -->
+  <nav class="bottom-nav" aria-label="Mobile Navigation">
+    <button type="button" class="nav-item active" data-tab="home">
+      <span class="nav-icon" aria-hidden="true">⚡</span>
+      <span data-i18n="nav_home">نبض</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="chat">
+      <span class="nav-icon" aria-hidden="true">💬</span>
+      <span data-i18n="nav_chat">محادثة</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="spaces">
+      <span class="nav-icon" aria-hidden="true">✨</span>
+      <span data-i18n="nav_spaces">مساحات</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="goals">
+      <span class="nav-icon" aria-hidden="true">🎯</span>
+      <span data-i18n="nav_goals">أهداف</span>
+      <span class="nav-badge" id="mob-pending-badge" style="display:none">0</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="control">
+      <span class="nav-icon" aria-hidden="true">🕸️</span>
+      <span data-i18n="nav_control">الشبكة</span>
+    </button>
+  </nav>
+
+  <!-- Native Modal Dialogs (Modern Web Guidance compliant: closedby="any" + Safari fallback) -->
+  <dialog id="dlg-voice" closedby="any" aria-labelledby="dlg-voice-title">
+    <div class="dlg-head">
+      <h1 id="dlg-voice-title" data-i18n="voice_dialog_title">🎙️ الأفاتار الصوتي الحي — هيولى نبض</h1>
+      <form method="dialog"><button type="submit" class="btn sm" aria-label="Close">✕</button></form>
+    </div>
+    <div class="dlg-body">
+      <div class="voice-stage">
+        <button type="button" id="voice-orb-btn" class="avatar-orb voice-orb-lg" onclick="toggleVoiceListening()" aria-label="Tap to speak">
+          <img src="/static/icons/nabdh-icon.svg" alt="" style="width:76px;height:76px" aria-hidden="true">
+        </button>
+        <div class="widget-badge" id="voice-state-pill">IDLE</div>
+        <div id="voice-caption" class="voice-caption" data-i18n="voice_prompt_hint">اضغط على الدائرة للتحدث مع نبض، أو جرّب أحد الأوامر السريعة بالأسفل</div>
+        <div class="quick-pills" style="justify-content:center">
+          <button type="button" class="pill-btn" onclick="voiceQuickCommand('Generate morning brief')">☀️ <span data-i18n="gen_brief">ملخص اليوم</span></button>
+          <button type="button" class="pill-btn" onclick="voiceQuickCommand('build space: Weekend Trip Planner')">🧭 <span data-i18n="qp_trip">مخطط رحلة</span></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-widgets" closedby="any" aria-labelledby="dlg-widgets-title">
+    <div class="dlg-head">
+      <h1 id="dlg-widgets-title" data-i18n="customize_widgets_title">⊞ تخصيص ودجات الشاشة الرئيسية</h1>
+      <form method="dialog"><button type="submit" class="btn sm" aria-label="Close">✕</button></form>
+    </div>
+    <div class="dlg-body">
+      <p class="muted" data-i18n="customize_widgets_hint">فعّل أو أخفِ الودجات، رتّبها، واختر الحجم (عريض أو نصف عرض) لتناسب جوالك</p>
+      <div id="widget-editor-list" class="stack-list"></div>
+    </div>
+    <div class="dlg-foot">
+      <form method="dialog"><button type="submit" class="btn sm" data-i18n="cancel">إلغاء</button></form>
+      <button type="button" class="btn primary sm" onclick="saveWidgetLayout()" data-i18n="save">حفظ</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-space" closedby="any" aria-labelledby="dlg-space-title">
+    <div class="dlg-head">
+      <h1 id="dlg-space-title" data-i18n="build_space_title">✨ بناء مساحة جديدة (Space)</h1>
+      <form method="dialog"><button type="submit" class="btn sm" aria-label="Close">✕</button></form>
+    </div>
+    <div class="dlg-body">
+      <label class="field-lbl" for="space-prompt-input" data-i18n="space_prompt_lbl">صف المساحة التي تريدها</label>
+      <textarea id="space-prompt-input" rows="3" autofocus placeholder="e.g. Monthly Budget & Deals Tracker / خطة سفر للرياض"></textarea>
+      <div class="quick-pills">
+        <button type="button" class="pill-btn" onclick="fillSpacePrompt('Habit & Morning Routine Tracker')">🔥 Routine</button>
+        <button type="button" class="pill-btn" onclick="fillSpacePrompt('Monthly Budget & Savings Tracker')">💳 Budget</button>
+        <button type="button" class="pill-btn" onclick="fillSpacePrompt('Trip Itinerary & Packing Planner')">🧭 Trip</button>
+        <button type="button" class="pill-btn" onclick="fillSpacePrompt('Hardware Deals & Price Watch')">🏷️ Deals</button>
+        <button type="button" class="pill-btn" onclick="fillSpacePrompt('Creative Design Mood Board')">🎨 Mood Board</button>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <form method="dialog"><button type="submit" class="btn sm" data-i18n="cancel">إلغاء</button></form>
+      <button type="button" class="btn primary sm" onclick="submitBuildSpace()" data-i18n="build_now">بناء الآن</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-goal" closedby="any" aria-labelledby="dlg-goal-title">
+    <div class="dlg-head">
+      <h1 id="dlg-goal-title" data-i18n="new_goal_title">🎯 هدف استباقي جديد</h1>
+      <form method="dialog"><button type="submit" class="btn sm" aria-label="Close">✕</button></form>
+    </div>
+    <div class="dlg-body">
+      <label class="field-lbl" for="goal-title-input" data-i18n="goal_title_lbl">الهدف</label>
+      <input id="goal-title-input" autofocus placeholder="e.g. Monitor Mac Studio prices & alert under $1800">
+      <label class="field-lbl" for="goal-cadence-input" data-i18n="goal_cadence_lbl">التكرار</label>
+      <select id="goal-cadence-input">
+        <option value="once">Once / مرة واحدة</option>
+        <option value="daily">Daily / يومياً</option>
+        <option value="weekly">Weekly / أسبوعياً</option>
+        <option value="continuous">Continuous / متابعة مستمرة</option>
+      </select>
+    </div>
+    <div class="dlg-foot">
+      <form method="dialog"><button type="submit" class="btn sm" data-i18n="cancel">إلغاء</button></form>
+      <button type="button" class="btn primary sm" onclick="submitNewGoal()" data-i18n="create">إنشاء</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-ticket" closedby="any" aria-labelledby="dlg-ticket-title">
+    <div class="dlg-head">
+      <h1 id="dlg-ticket-title" data-i18n="new_ticket_title">📋 فتح تذكرة هيولى</h1>
+      <form method="dialog"><button type="submit" class="btn sm" aria-label="Close">✕</button></form>
+    </div>
+    <div class="dlg-body">
+      <label class="field-lbl" for="tkt-dept">Department / القسم</label>
+      <select id="tkt-dept">
+        <option value="dev">💻 Dev</option>
+        <option value="ceo">🏢 CEO</option>
+        <option value="research">🔬 Research</option>
+        <option value="marketing">📣 Marketing</option>
+        <option value="trading">📈 Trading</option>
+        <option value="bounty">🐛 Bug Bounty</option>
+        <option value="mesh">🕸️ Agent Mesh</option>
+      </select>
+      <label class="field-lbl" for="tkt-title">Title / العنوان</label>
+      <input id="tkt-title" autofocus placeholder="Ticket title">
+      <label class="field-lbl" for="tkt-desc">Details / التفاصيل</label>
+      <textarea id="tkt-desc" rows="2"></textarea>
+      <label class="field-lbl" for="tkt-sev">Severity / الأولوية</label>
+      <select id="tkt-sev">
+        <option value="info">🟢 Info</option>
+        <option value="high">🟡 High</option>
+        <option value="critical">🔴 Critical</option>
+      </select>
+    </div>
+    <div class="dlg-foot">
+      <form method="dialog"><button type="submit" class="btn sm" data-i18n="cancel">إلغاء</button></form>
+      <button type="button" class="btn primary sm" onclick="submitNewTicket()" data-i18n="create">إنشاء</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-connector" closedby="any" aria-labelledby="dlg-conn-title">
+    <div class="dlg-head">
+      <h1 id="dlg-conn-title" data-i18n="link_app_title">🔌 ربط تطبيق جديد</h1>
+      <form method="dialog"><button type="submit" class="btn sm" aria-label="Close">✕</button></form>
+    </div>
+    <div class="dlg-body">
+      <label class="field-lbl" for="conn-name">Connector Name</label>
+      <input id="conn-name" autofocus placeholder="gmail / calendar / github / telegram / whatsapp">
+      <label class="field-lbl" for="conn-token">Token / Secret (stored locally, chmod 600)</label>
+      <input id="conn-token" type="password" placeholder="Paste token...">
+      <label class="field-lbl" for="conn-mode">Permission Level</label>
+      <select id="conn-mode">
+        <option value="read_only">Read Only / قراءة فقط</option>
+        <option value="ask" selected>Ask Approval / استئذان قبل التنفيذ</option>
+        <option value="auto">Auto Routine / تلقائي للمهام الروتينية</option>
+      </select>
+    </div>
+    <div class="dlg-foot">
+      <form method="dialog"><button type="submit" class="btn sm" data-i18n="cancel">إلغاء</button></form>
+      <button type="button" class="btn primary sm" onclick="submitNewConnector()" data-i18n="save">حفظ</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-peer" closedby="any" aria-labelledby="dlg-peer-title">
+    <div class="dlg-head">
+      <h1 id="dlg-peer-title" data-i18n="add_peer_title">🕸️ ربط وكيل صديق أو عقدة A2A</h1>
+      <form method="dialog"><button type="submit" class="btn sm" aria-label="Close">✕</button></form>
+    </div>
+    <div class="dlg-body">
+      <label class="field-lbl" for="peer-name">Agent Name</label>
+      <input id="peer-name" autofocus placeholder="e.g. Team Ops Nabdh">
+      <label class="field-lbl" for="peer-url">Endpoint URL</label>
+      <input id="peer-url" placeholder="https://peer.hayula.xyz or http://192.168.1.50:8777">
+      <label class="field-lbl" for="peer-role">Role</label>
+      <input id="peer-role" placeholder="Scheduling & Team Coordination">
+    </div>
+    <div class="dlg-foot">
+      <form method="dialog"><button type="submit" class="btn sm" data-i18n="cancel">إلغاء</button></form>
+      <button type="button" class="btn primary sm" onclick="submitNewPeer()" data-i18n="create">ربط</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-auth" closedby="none" aria-labelledby="dlg-auth-title">
+    <div class="dlg-head">
+      <h1 id="dlg-auth-title">🔐 Hayula Nabdh API Key</h1>
+    </div>
+    <div class="dlg-body">
+      <p class="muted">Enter your API key from <code>~/.nabdh/api_keys.json</code> to pair this device.</p>
+      <input id="auth-key-input" type="password" autofocus placeholder="nabdh_...">
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn primary" onclick="saveApiKey()">Unlock</button>
+    </div>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

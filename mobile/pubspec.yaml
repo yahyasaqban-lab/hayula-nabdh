@@ -1,0 +1,22 @@
+name: hayula_nabdh_mobile
+description: Hayula Nabdh (هيولى نبض) — Native mobile client & OS Home-Screen Widgets for your local personal AI agent.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Uncomment when adding Android Glance / iOS WidgetKit home-screen widgets:
+  # home_widget: ^0.7.0
+  # speech_to_text: ^7.0.0
+  # flutter_tts: ^4.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
