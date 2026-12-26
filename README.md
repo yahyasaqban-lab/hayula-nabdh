@@ -26,14 +26,17 @@ Combines proactive background briefings, watchers, and approval gates with **Mus
 ## 🚀 Quick Start
 
 ```bash
-# Run on desktop (native pywebview window, falls back to browser)
+# Run on desktop (binds 127.0.0.1 only)
 python3 app.py
 
-# Run for your phone over LAN / Termux (install as PWA via Add to Home Screen)
-python3 app.py --headless --host 0.0.0.0 --port 8777
+# Run headless on localhost (recommended with Tailscale, Cloudflare Tunnel, or SSH tunnel)
+python3 app.py --headless --port 8777
+
+# Or bind ONLY to your single private LAN IP (auto-generates & enforces an API key; never binds 0.0.0.0)
+python3 app.py --headless --lan --port 8777
 
 # Or via CLI
-python3 -m nabdh.cli serve --host 0.0.0.0 --port 8777
+python3 -m nabdh.cli serve --lan --port 8777
 python3 -m nabdh.cli status
 python3 -m nabdh.cli spaces --build "Monthly Budget & Deals"
 python3 -m nabdh.cli goals --add "Monitor Mac Studio prices"
@@ -44,11 +47,12 @@ State lives in `~/.nabdh/` (override with `NABDH_HOME`).
 
 ---
 
-## 📱 Running on Your Phone
+## 📱 Running Safely on Your Phone
 
-1. **Instant Mobile PWA (iOS & Android)**: Run `python3 app.py --headless --host 0.0.0.0` (or expose securely via `cloudflared` tunnel + API key), open `http://<YOUR-LAN-IP>:8777` on your phone, and tap **Add to Home Screen**.
-2. **Android Termux**: Run `python3 app.py --headless` right on-device and open `http://127.0.0.1:8777`.
-3. **Native Flutter App**: See [`mobile/README.md`](mobile/README.md) to build the Android/iOS app and enable native OS home-screen widgets.
+1. **Recommended — Localhost + Private Tunnel (Zero LAN Exposure)**: Keep Nabdh bound to `127.0.0.1:8777` and reach it from your phone over **Tailscale**, **Cloudflare Tunnel**, or **SSH port-forwarding** with an API key (`~/.nabdh/api_keys.json`).
+2. **Trusted Home Wi-Fi (`--lan`)**: Run `python3 app.py --headless --lan` — Nabdh refuses wildcard `0.0.0.0` binds by default, binds only your single private LAN IPv4 address, and automatically enforces API key authentication + rate limiting + IP auto-ban.
+3. **Android Termux**: Run `python3 app.py --headless` on-device (`127.0.0.1:8777`) and tap **Add to Home Screen**.
+4. **Native Flutter App**: See [`mobile/README.md`](mobile/README.md) to build the Android/iOS app and enable native OS home-screen widgets.
 
 ---
 

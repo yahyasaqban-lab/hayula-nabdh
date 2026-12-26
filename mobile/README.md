@@ -24,10 +24,10 @@ flutter run
 
 ## Zero-Install Mobile Option (PWA)
 
-Don't want to compile an APK/IPA right now? Start the server with:
+Don't want to compile an APK/IPA right now? Start the server safely on your single private LAN IP (auto-enforces API key auth) or keep it on `127.0.0.1` behind Tailscale / Cloudflare Tunnel:
 
 ```bash
-python3 app.py --headless --host 0.0.0.0
+python3 app.py --headless --lan
 ```
 
-Then open `http://<YOUR-LAN-IP>:8777` in Safari (iOS) or Chrome (Android) and tap **Add to Home Screen** — the built-in PWA includes the full customizable Widget Grid, Muse Spaces builder, Live Voice Avatar, and Hayula Network.
+Then open `http://<YOUR-PRIVATE-LAN-IP>:8777` in Safari (iOS) or Chrome (Android), enter your key from `~/.nabdh/api_keys.json`, and tap **Add to Home Screen**.

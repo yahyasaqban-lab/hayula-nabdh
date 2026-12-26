@@ -92,9 +92,13 @@ def auth_enabled() -> bool:
     return len(_load_keys()) > 0
 
 
-def authenticate(provided_key: str) -> bool:
-    """Verify an API key using constant-time comparison."""
-    if not auth_enabled():
+def authenticate(provided_key: str, require_key: bool = False) -> bool:
+    """Verify an API key using constant-time comparison.
+
+    When `require_key=True` (used for any non-loopback / remote request),
+    `NABDH_NO_AUTH` is ignored and a valid stored key is strictly required.
+    """
+    if not require_key and not auth_enabled():
         return True
     if not provided_key:
         return False

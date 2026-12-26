@@ -59,6 +59,8 @@ def main():
     s_serve = sub.add_parser("serve", help="Start Mobile PWA + REST API server")
     s_serve.add_argument("--host", default="127.0.0.1")
     s_serve.add_argument("--port", type=int, default=server.DEFAULT_PORT)
+    s_serve.add_argument("--lan", action="store_true", help="Bind to single private LAN IP (mandatory API key auth)")
+    s_serve.add_argument("--allow-wildcard", action="store_true", help="Explicitly allow 0.0.0.0 / :: wildcard bind")
 
     sub.add_parser("status", help="System & agent status")
     sub.add_parser("brief", help="Generate morning pulse brief")
@@ -118,7 +120,7 @@ def main():
     args = p.parse_args()
 
     if args.cmd == "serve":
-        server.start_server(args.port, host=args.host)
+        server.start_server(args.port, host=args.host, lan=args.lan, allow_wildcard=args.allow_wildcard)
     elif args.cmd == "status":
         print(json.dumps(server.api_status(), indent=2, ensure_ascii=False))
     elif args.cmd == "brief":

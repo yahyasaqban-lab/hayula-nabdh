@@ -59,6 +59,41 @@ MIME_TYPES = {
 }
 
 
+LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
+WILDCARD_HOSTS = {"0.0.0.0", "::", ""}
+
+
+def is_loopback_host(host: str) -> bool:
+    return (host or "").strip().lower() in LOOPBACK_HOSTS
+
+
+def detect_lan_ip() -> str | None:
+    """Detect the primary private RFC1918 LAN IPv4 address (never returns 0.0.0.0)."""
+    import ipaddress
+    import socket as _sock
+
+    try:
+        with _sock.socket(_sock.AF_INET, _sock.SOCK_DGRAM) as s:
+            s.connect(("1.1.1.1", 80))
+            ip = s.getsockname()[0]
+        addr = ipaddress.ip_address(ip)
+        if addr.is_private and not addr.is_loopback:
+            return ip
+    except Exception:
+        pass
+    return None
+
+
+def _is_allowed_origin(origin: str) -> bool:
+    if not origin:
+        return False
+    parsed = urlparse(origin)
+    if parsed.hostname in LOOPBACK_HOSTS:
+        return True
+    extra = {o.strip() for o in os.environ.get("NABDH_ALLOWED_ORIGINS", "").split(",") if o.strip()}
+    return origin in extra
+
+
 def load_config() -> dict:
     cfg_path = get_home() / "config.json"
     if cfg_path.exists():
@@ -78,9 +113,12 @@ class NabdhHandler(BaseHTTPRequestHandler):
         pass
 
     def _cors_headers(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-API-Key, Authorization")
+        origin = self.headers.get("Origin", "")
+        if _is_allowed_origin(origin):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-API-Key, Authorization")
 
     def _send_json(self, data, status: int = 200):
         body = json.dumps(data, ensure_ascii=False, default=str).encode("utf-8")
@@ -117,10 +155,15 @@ class NabdhHandler(BaseHTTPRequestHandler):
             return {}
 
     def _client_ip(self) -> str:
-        return self.headers.get("CF-Connecting-IP") or self.client_address[0]
+        peer_ip = self.client_address[0]
+        # Only trust CF-Connecting-IP when proxied through a local tunnel on loopback
+        if is_loopback_host(peer_ip) and self.headers.get("CF-Connecting-IP"):
+            return self.headers.get("CF-Connecting-IP").strip()
+        return peer_ip
 
     def _check_security(self, path: str, qs: dict, method: str) -> bool:
         client_ip = self._client_ip()
+        is_remote = not is_loopback_host(client_ip)
         public_paths = {"/", "/index.html", "/manifest.webmanifest", "/sw.js", "/api/auth/status"}
         if path.startswith("/static/") or path in public_paths:
             return True
@@ -130,12 +173,22 @@ class NabdhHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": "banned", "hint": "Contact admin to unban"}, 403)
                 return False
 
+        # Never permit unauthenticated remote/LAN/tunnel traffic, even if NABDH_NO_AUTH=1
+        server_requires_auth = bool(getattr(self.server, "require_auth", False))
+        must_auth = is_remote or server_requires_auth or auth.auth_enabled()
         provided_key = auth.extract_key(self.headers, qs)
-        if not auth.authenticate(provided_key):
-            security.record_auth_failure(client_ip)
-            security.audit(client_ip, method, path, 401)
-            self._send_json({"error": "unauthorized", "hint": "Set X-API-Key header or ?api_key=***"}, 401)
-            return False
+
+        if must_auth:
+            keys = auth._load_keys()
+            if not keys:
+                security.audit(client_ip, method, path, 403)
+                self._send_json({"error": "remote_auth_required", "hint": "Generate an API key before exposing Nabdh off localhost"}, 403)
+                return False
+            if not provided_key or not auth.authenticate(provided_key, require_key=True):
+                security.record_auth_failure(client_ip)
+                security.audit(client_ip, method, path, 401)
+                self._send_json({"error": "unauthorized", "hint": "Set X-API-Key header or ?api_key=***"}, 401)
+                return False
 
         is_chat = path in ("/api/chat", "/v1/chat/completions")
         allowed, retry = security.check_rate_limit(client_ip, is_chat=is_chat)
@@ -175,7 +228,8 @@ class NabdhHandler(BaseHTTPRequestHandler):
 
         try:
             if path == "/api/auth/status":
-                return self._send_json({"enabled": auth.auth_enabled(), "version": __version__})
+                enabled = bool(getattr(self.server, "require_auth", False) or auth.auth_enabled())
+                return self._send_json({"enabled": enabled, "version": __version__})
             if path == "/api/bootstrap":
                 return self._send_json(api_bootstrap())
             if path == "/api/status":
@@ -688,11 +742,50 @@ def api_act(body: dict) -> dict:
     return result
 
 
-def start_server(port: int = DEFAULT_PORT, background: bool = False, host: str = "127.0.0.1"):
-    """Start the Hayula Nabdh threaded HTTP server."""
+def resolve_bind_host(host: str = "127.0.0.1", lan: bool = False, allow_wildcard: bool = False) -> str:
+    """Resolve and validate the bind address.
+
+    Refuses wildcard binds (`0.0.0.0`, `::`) unless `allow_wildcard=True`.
+    When `lan=True`, resolves the single primary private LAN IPv4 interface.
+    """
+    if lan:
+        lan_ip = detect_lan_ip()
+        if not lan_ip:
+            raise ValueError(
+                "Could not detect a private LAN IPv4 address. Pass --host <LAN-IP> explicitly "
+                "or use 127.0.0.1 with Tailscale / Cloudflare Tunnel."
+            )
+        return lan_ip
+    clean = (host or "127.0.0.1").strip()
+    if clean in WILDCARD_HOSTS and not allow_wildcard:
+        raise ValueError(
+            "Refusing wildcard bind (0.0.0.0 / ::) by default because it exposes Nabdh on every interface. "
+            "Use 127.0.0.1 + Tailscale/Cloudflare Tunnel, --lan (single private LAN IP), "
+            "or pass --allow-wildcard explicitly if behind a trusted firewall."
+        )
+    return clean
+
+
+def start_server(
+    port: int = DEFAULT_PORT,
+    background: bool = False,
+    host: str = "127.0.0.1",
+    lan: bool = False,
+    allow_wildcard: bool = False,
+):
+    """Start the Hayula Nabdh threaded HTTP server with strict bind & auth safety."""
+    bind_host = resolve_bind_host(host=host, lan=lan, allow_wildcard=allow_wildcard)
+    non_loopback = not is_loopback_host(bind_host)
+
+    if non_loopback and not auth._load_keys():
+        auth.generate_key("lan-auto")
+        print("🔐 Auto-generated an API key for non-loopback access (saved chmod 600 in ~/.nabdh/api_keys.json).")
+
     ThreadingHTTPServer.allow_reuse_address = True
-    server = ThreadingHTTPServer((host, port), NabdhHandler)
-    print(f"🐉 Hayula Nabdh (هيولى نبض) GUI & API: http://{host}:{port}")
+    server = ThreadingHTTPServer((bind_host, port), NabdhHandler)
+    server.require_auth = non_loopback
+    mode_note = " (auth enforced)" if (non_loopback or auth.auth_enabled()) else " (localhost only)"
+    print(f"🐉 Hayula Nabdh (هيولى نبض) GUI & API: http://{bind_host}:{port}{mode_note}")
     if background:
         t = threading.Thread(target=server.serve_forever, daemon=True)
         t.start()
@@ -708,9 +801,11 @@ def main():
     import argparse
     p = argparse.ArgumentParser(description="Hayula Nabdh HTTP Server")
     p.add_argument("--port", type=int, default=DEFAULT_PORT)
-    p.add_argument("--host", default="127.0.0.1", help="Bind address (0.0.0.0 for phone LAN access)")
+    p.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
+    p.add_argument("--lan", action="store_true", help="Bind to the single detected private LAN IP with mandatory API key auth")
+    p.add_argument("--allow-wildcard", action="store_true", help="Explicitly allow binding 0.0.0.0 / :: (auth enforced)")
     args = p.parse_args()
-    start_server(args.port, host=args.host)
+    start_server(args.port, host=args.host, lan=args.lan, allow_wildcard=args.allow_wildcard)
 
 
 if __name__ == "__main__":

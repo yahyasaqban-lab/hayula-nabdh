@@ -165,3 +165,44 @@ def test_http_server_full_workflow(isolated_env):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_security_bind_remote_auth_and_cors(isolated_env, monkeypatch):
+    from nabdh import auth, server
+
+    # 1. Wildcard 0.0.0.0 / :: must be refused by default
+    with pytest.raises(ValueError, match="wildcard"):
+        server.resolve_bind_host(host="0.0.0.0")
+    with pytest.raises(ValueError, match="wildcard"):
+        server.resolve_bind_host(host="::")
+
+    # 2. Remote/tunnel traffic is blocked when no API key exists, even if NABDH_NO_AUTH=1
+    monkeypatch.setenv("NABDH_NO_AUTH", "1")
+    port = _free_port()
+    srv = server.start_server(port=port, background=True, host="127.0.0.1")
+    base = f"http://127.0.0.1:{port}"
+    try:
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            _req(base, "/api/status", headers={"CF-Connecting-IP": "198.51.100.42"})
+        assert exc.value.code == 403
+
+        # Once a key exists, remote request without key gets 401 (NABDH_NO_AUTH ignored)
+        key = auth.generate_key("phone")
+        with pytest.raises(urllib.error.HTTPError) as exc2:
+            _req(base, "/api/status", headers={"CF-Connecting-IP": "198.51.100.42"})
+        assert exc2.value.code == 401
+
+        # With valid API key, remote request succeeds
+        code, body = _req(base, "/api/status", headers={"CF-Connecting-IP": "198.51.100.42", "X-API-Key": key})
+        assert code == 200 and body["app"] == "Hayula Nabdh"
+
+        # 3. Untrusted CORS Origin must NOT receive Access-Control-Allow-Origin
+        req = urllib.request.Request(
+            f"{base}/api/status",
+            headers={"Origin": "https://evil.example", "X-API-Key": key},
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            assert resp.headers.get("Access-Control-Allow-Origin") is None
+    finally:
+        srv.shutdown()
+        srv.server_close()
