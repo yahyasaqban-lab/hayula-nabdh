@@ -317,3 +317,169 @@ def run_connectors(config: dict, enabled: list | None = None) -> list:
             except Exception as e:
                 findings.append({"source": name, "title": "Connector crashed", "detail": str(e)[:100], "needs_action": False, "severity": "warn"})
     return findings
+
+
+# ── 3-Phase Connector Knowledge Discovery (Discover -> Extract Domains -> Cleanup) ──
+
+_DOMAIN_BY_CONNECTOR = {
+    "github": ("engineering", "Repositories, pull requests, code reviews, and issue activity."),
+    "gitea": ("engineering", "Repositories, pull requests, code reviews, and issue activity."),
+    "huggingface": ("engineering", "Model releases, datasets, and ML workspace updates."),
+    "gmail": ("communications", "Important email threads, contacts, and action items."),
+    "telegram": ("communications", "Messaging updates and remote approval interactions."),
+    "whatsapp": ("communications", "Messaging updates and remote approval interactions."),
+    "calendar": ("schedule", "Recurring meetings, upcoming events, and schedule constraints."),
+    "rss": ("research-feeds", "Tracked blogs, changelogs, and technical feeds."),
+}
+
+_SENSITIVE_CONNECTOR_RE = None
+
+
+def _is_sensitive_text(text: str) -> bool:
+    """Block secrets/tokens/IBANs/passwords before writing connector knowledge."""
+    global _SENSITIVE_CONNECTOR_RE
+    if _SENSITIVE_CONNECTOR_RE is None:
+        import re
+        _SENSITIVE_CONNECTOR_RE = re.compile(
+            r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"
+            r"|\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{20,})\b"
+            r"|\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"
+            r"|\b[A-Z]{2}\d{2}(?:[\s-]?[A-Z0-9]){11,30}\b"
+            r"|(?:\b(?:password|passwd|api_?key|secret_?key|access_?token)\s*[:=]\s*|(?:كلمة\s*المرور|الرقم\s*السري)\s*[:=]?\s*)[^\s'\",;]{4,}",
+            re.IGNORECASE,
+        )
+    return bool(_SENSITIVE_CONNECTOR_RE.search(text or ""))
+
+
+def _checkpoint_file() -> Path:
+    return _connectors_dir() / "discovery_checkpoint.json"
+
+
+def _knowledge_dir() -> Path:
+    return get_dir("knowledge")
+
+
+def build_connector_knowledge(
+    config: dict,
+    *,
+    enabled: list | None = None,
+    watchers: dict | None = None,
+    resume: bool = True,
+    cleanup_checkpoint: bool = True,
+) -> dict:
+    """Run 3-phase connector knowledge build:
+    1. Discover (with resumable per-connector checkpoint + privacy gate)
+    2. Extract coarse domain topics under ~/.nabdh/knowledge/<domain>/KNOWLEDGE.md
+    3. Clean up temporary checkpoint on full success.
+    """
+    cp_file = _checkpoint_file()
+    checkpoint = {"completed": [], "items": [], "blocked_sensitive": 0, "errors": []}
+    if resume and cp_file.exists():
+        try:
+            loaded = json.loads(cp_file.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                checkpoint.update(loaded)
+        except Exception:
+            pass
+
+    perms = _load_perms()
+    watcher_map = watchers if watchers is not None else CONNECTOR_WATCHERS
+    targets = list(enabled or [])
+    if not targets:
+        if config.get("rss_feeds"):
+            targets.append("rss")
+        for name in list_connectors():
+            if name in watcher_map and name not in targets:
+                targets.append(name)
+
+    # Phase 1: Discover
+    seen_keys = {
+        (it.get("source", ""), it.get("title", ""))
+        for it in checkpoint.get("items", [])
+        if isinstance(it, dict)
+    }
+    had_error = False
+    for name in targets:
+        if not perms.get(name, {}).get("enabled", True):
+            continue
+        if name in checkpoint["completed"]:
+            continue
+        fn = watcher_map.get(name)
+        if not fn:
+            continue
+        try:
+            raw_items = fn(config) or []
+            for item in raw_items:
+                if not isinstance(item, dict):
+                    continue
+                title = str(item.get("title") or "").strip()
+                detail = str(item.get("detail") or "").strip()
+                source = str(item.get("source") or name).strip()
+                if not title:
+                    continue
+                if _is_sensitive_text(f"{title} {detail}"):
+                    checkpoint["blocked_sensitive"] += 1
+                    continue
+                key = (source, title)
+                if key in seen_keys:
+                    continue
+                seen_keys.add(key)
+                checkpoint["items"].append({
+                    "connector": name,
+                    "source": source,
+                    "title": title[:160],
+                    "detail": detail[:240],
+                    "discovered_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                })
+            checkpoint["completed"].append(name)
+        except Exception as e:
+            had_error = True
+            checkpoint["errors"].append({"connector": name, "error": str(e)[:120]})
+        cp_file.write_text(json.dumps(checkpoint, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    # Phase 2: Extract coarse domain topics without overwriting existing notes
+    kroot = _knowledge_dir()
+    by_domain: dict[str, list[dict]] = {}
+    for item in checkpoint["items"]:
+        conn = item.get("connector", "")
+        domain, _desc = _DOMAIN_BY_CONNECTOR.get(conn, ("general", "General durable context from connected sources."))
+        by_domain.setdefault(domain, []).append(item)
+
+    topics_updated: list[str] = []
+    now_iso = datetime.now(timezone.utc).date().isoformat()
+    for domain, items in sorted(by_domain.items()):
+        desc = next((d for c, (dom, d) in _DOMAIN_BY_CONNECTOR.items() if dom == domain), "General durable context.")
+        topic_dir = kroot / domain
+        topic_dir.mkdir(parents=True, exist_ok=True)
+        kfile = topic_dir / "KNOWLEDGE.md"
+        existing_text = kfile.read_text(encoding="utf-8") if kfile.exists() else ""
+        if not existing_text.strip():
+            existing_text = (
+                f"---\nname: {domain}\ndescription: \"{desc}\"\nupdated_at: {now_iso}\n---\n\n"
+                f"# {domain.replace('-', ' ').title()}\n\n"
+            )
+        new_lines = []
+        for it in items:
+            bullet = f"- [{it['source']}] {it['title']}" + (f" — {it['detail']}" if it.get("detail") else "")
+            if bullet not in existing_text:
+                new_lines.append(bullet)
+        if new_lines:
+            updated = existing_text.rstrip() + "\n" + "\n".join(new_lines) + "\n"
+            kfile.write_text(updated, encoding="utf-8")
+            topics_updated.append(domain)
+
+    # Phase 3: Clean up temporary checkpoint on clean completion
+    cleaned = False
+    if cleanup_checkpoint and not had_error and cp_file.exists():
+        cp_file.unlink()
+        cleaned = True
+
+    return {
+        "phases": ["discover", "extract", "cleanup"],
+        "connectors_scanned": list(checkpoint["completed"]),
+        "items_discovered": len(checkpoint["items"]),
+        "items_blocked_sensitive": int(checkpoint["blocked_sensitive"]),
+        "topics_updated": topics_updated,
+        "errors": checkpoint["errors"],
+        "checkpoint_cleaned": cleaned,
+    }

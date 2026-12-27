@@ -1011,7 +1011,19 @@ function appendChatMessage(role, text, meta = '') {
   const stream = document.getElementById('chat-stream');
   const div = document.createElement('div');
   div.className = `msg ${role}`;
-  div.innerHTML = `${meta ? `<div class="msg-meta">${esc(meta)}</div>` : ''}${esc(text)}`;
+  if (meta) {
+    const m = document.createElement('div');
+    m.className = 'msg-meta';
+    m.textContent = meta;
+    div.appendChild(m);
+  }
+  if (role === 'agent' && window.HayulaRichUI && window.HayulaRichUI.hasBlocks(text)) {
+    window.HayulaRichUI.renderInto(div, text);
+  } else {
+    const body = document.createElement('div');
+    body.textContent = text;
+    div.appendChild(body);
+  }
   stream.appendChild(div);
   div.scrollIntoView({ behavior: 'smooth', block: 'end' });
 }

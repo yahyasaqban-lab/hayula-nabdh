@@ -206,3 +206,62 @@ def test_security_bind_remote_auth_and_cors(isolated_env, monkeypatch):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_connector_three_phase_discovery_and_rich_ui(isolated_env):
+    from pathlib import Path
+
+    from nabdh import connectors, paths
+
+    # 1. Simulate interrupted run (first connector succeeds, second crashes -> checkpoint kept)
+    def ok_github(_cfg):
+        return [
+            {"source": "github", "title": "PR #42: Add Playwright runtime", "detail": "review_requested"},
+            {"source": "github", "title": "Leak sk-1234567890abcdefghijklmnop", "detail": "should be blocked"},
+        ]
+
+    def failing_cal(_cfg):
+        raise RuntimeError("temporary network timeout")
+
+    res1 = connectors.build_connector_knowledge(
+        {},
+        enabled=["github", "calendar"],
+        watchers={"github": ok_github, "calendar": failing_cal},
+        resume=True,
+    )
+    assert res1["connectors_scanned"] == ["github"]
+    assert res1["items_discovered"] == 1
+    assert res1["items_blocked_sensitive"] == 1
+    assert res1["checkpoint_cleaned"] is False
+    assert (paths.get_dir("connectors") / "discovery_checkpoint.json").exists()
+
+    # 2. Resume after calendar recovers -> github skipped from checkpoint, calendar runs, checkpoint cleaned
+    calls = {"github": 0}
+
+    def counted_github(cfg):
+        calls["github"] += 1
+        return ok_github(cfg)
+
+    def ok_cal(_cfg):
+        return [{"source": "calendar", "title": "Weekly Architecture Sync", "detail": "starts 2026-12-28T09:00"}]
+
+    res2 = connectors.build_connector_knowledge(
+        {},
+        enabled=["github", "calendar"],
+        watchers={"github": counted_github, "calendar": ok_cal},
+        resume=True,
+    )
+    assert calls["github"] == 0  # resumed from checkpoint without re-querying github
+    assert res2["checkpoint_cleaned"] is True
+    assert not (paths.get_dir("connectors") / "discovery_checkpoint.json").exists()
+
+    eng_md = (paths.get_dir("knowledge") / "engineering" / "KNOWLEDGE.md").read_text(encoding="utf-8")
+    cal_md = (paths.get_dir("knowledge") / "schedule" / "KNOWLEDGE.md").read_text(encoding="utf-8")
+    assert "PR #42" in eng_md and "sk-1234567890" not in eng_md
+    assert "Weekly Architecture Sync" in cal_md
+
+    # 3. Verify Rich UI renderer asset is bundled and referenced in index.html
+    web_dir = Path(connectors.__file__).resolve().parent / "web"
+    assert (web_dir / "rich-ui.js").is_file()
+    assert "/static/rich-ui.js" in (web_dir / "index.html").read_text(encoding="utf-8")
+
