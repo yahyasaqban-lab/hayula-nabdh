@@ -1,12 +1,20 @@
-# 🐉 Hayula Nabdh · هيولى نبض
+<p align="center">
+  <img src="docs/brand/x-header.png" alt="Hayula AI Lab — Matter takes form." width="100%">
+</p>
 
-**Pulse — Your local-first personal AI agent for mobile & desktop.**  
+# Hayula Nabdh · هيولى نبض
+
+**Matter takes form.** · **المادة تأخذ شكلها** — *Sovereign, local-first AI*
+
+**Pulse — A local-first personal AI agent for mobile & desktop by Hayula AI Lab.**  
 Combines proactive background briefings, watchers, and approval gates with **Muse-style mobile widgets, generative Spaces, an expressive Voice Avatar, Goal Action Plans, and Hayula Agent Network coordination**. Zero cloud required.
 
-**نبض — وكيلك الشخصي المحلي للجوال وسطح المكتب.**  
+**نبض — وكيلك الشخصي المحلي للجوال وسطح المكتب من مختبر هيولى للذكاء الاصطناعي.**  
 يجمع بين الملخصات الاستباقية وبوابة الموافقات، وبين **ودجات الجوال القابلة للتخصيص، المساحات التفاعلية (Spaces)، الأفاتار الصوتي الحي، خطط الأهداف، وشبكة وكلاء هيولى وتذاكرها** — يعمل محلياً بالكامل بدون سحابة.
 
----
+<p align="center">
+  <img src="docs/brand/four-part-bar.svg" alt="" width="100%" height="6">
+</p>
 
 ## ✨ What's Inside
 
@@ -14,12 +22,12 @@ Combines proactive background briefings, watchers, and approval gates with **Mus
 | :--- | :--- |
 | ⊞ **Mobile Widget Grid (PWA)** | Installable on iOS, Android, Termux & Desktop. Toggle, reorder, and resize widgets (`Pulse & Voice`, `Morning Brief`, `Approvals`, `Goals Ring`, `Pinned Spaces`, `Hayula Network`, `Tickets`, `Activity Feed`) |
 | ✨ **Muse Spaces Builder** | Describe any tracker, budget, trip planner, deals watch, or mood board in chat or Spaces — Nabdh builds & pins an interactive Space immediately |
-| 🎙️ **Expressive Voice Avatar** | Animated Dragon-Pulse orb with reactive states (`idle`, `listening`, `thinking`, `speaking`), Web Speech dictation & spoken replies |
+| 🎙️ **Expressive Voice Avatar** | Reactive voice avatar with `idle`, `listening`, `thinking`, and `speaking` states, Web Speech dictation & spoken replies |
 | 🎯 **Proactive Goals & Handoff** | Multi-step action plans with live progress rings, background browser tasks, and Take Over / Hand Back handoff protocol |
 | 🛡️ **Approval Gate & Safety Guard** | One-tap approve/reject cards, AI auto-approve classifier, standing rules, 9-pattern PII/secret redactor, per-connector permissions (`read_only` / `ask` / `auto`) & one-tap revoke |
 | 🕸️ **Hayula Agent Network** | Live bridge to **Local AI Studio (`:8080`)**, **Ollama (`:11434`)**, **Hayula Agents (`:5050`)**, **Uta (`:8765` / A2A `:8650`)**, **Hayula Ticket (`:9042`)**, and trusted peer agents |
 | 📱 **Native Mobile Companion** | Included Flutter mobile app scaffold in [`mobile/`](mobile/README.md) with OS Home-Screen Widget snapshot bridge (`Android Glance` / `iOS WidgetKit`) |
-| 🌍 **Arabic-First Bilingual** | Instant `العربية (RTL)` ↔ `English (LTR)` switcher matching the HayulaLab obsidian + mint aesthetic |
+| 🌍 **Arabic-First Bilingual** | Instant `العربية (RTL)` ↔ `English (LTR)` switcher in Deep Charcoal (`#111827`), Warm Cream (`#FAF8F4`), and Hayula heat accents (`#EF4444`, `#F97316`, `#FACC15`) |
 
 ---
 
@@ -62,4 +70,8 @@ State lives in `~/.nabdh/` (override with `NABDH_HOME`).
 python3 -m pytest -v
 ```
 
-Part of the **HayulaLab** sovereign local AI ecosystem 🐉.
+Part of the **Hayula AI Lab** sovereign, local-first AI stack.
+
+<p align="center">
+  <img src="docs/brand/tabooq-walk-dark.gif" alt="Tabooq walking" width="208">
+</p>

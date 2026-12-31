@@ -27,7 +27,7 @@ DEFAULT_SPACES = [
         "title_ar": "الروتين اليومي",
         "kind": "tracker",
         "icon": "flame",
-        "accent": "#64FFDA",
+        "accent": "#F97316",
         "pinned": True,
         "description": "Morning brief, deep work blocks, and evening check-in.",
         "description_ar": "الملخص الصباحي، جلسات التركيز، ومراجعة المساء.",
@@ -44,7 +44,7 @@ DEFAULT_SPACES = [
         "title_ar": "الميزانية والعروض",
         "kind": "budget",
         "icon": "wallet",
-        "accent": "#00B4D8",
+        "accent": "#FACC15",
         "pinned": True,
         "description": "Monthly spending cap and local price-drop watchlist.",
         "description_ar": "سقف المصروفات الشهرية ومتابعة انخفاض الأسعار.",
@@ -62,7 +62,7 @@ DEFAULT_SPACES = [
         "title_ar": "خطة الإطلاق",
         "kind": "planner",
         "icon": "rocket",
-        "accent": "#7b61ff",
+        "accent": "#EF4444",
         "pinned": True,
         "description": "Milestones across Hayula Nabdh, Agents, and Mobile.",
         "description_ar": "مراحل إطلاق هيولى نبض وتكامل الوكلاء والتطبيق.",
@@ -140,7 +140,7 @@ def save_space(space: dict) -> dict:
     space["updated_at"] = now
     space.setdefault("items", [])
     space.setdefault("pinned", True)
-    space.setdefault("accent", "#64FFDA")
+    space.setdefault("accent", "#F97316")
     space.setdefault("icon", "sparkles")
     (_spaces_dir() / f"{slug}.json").write_text(json.dumps(space, indent=2, ensure_ascii=False), encoding="utf-8")
     space["stats"] = _compute_stats(space)
@@ -205,7 +205,7 @@ def generate_space_from_prompt(prompt: str) -> dict:
     low = p.lower()
 
     if any(k in low for k in ("budget", "expense", "money", "spend", "ميزانية", "مصروف", "مال")):
-        kind, icon, accent = "budget", "wallet", "#00B4D8"
+        kind, icon, accent = "budget", "wallet", "#FACC15"
         title = p[:42] if len(p) <= 42 else "Smart Budget Space"
         items = [
             {"id": "g1", "text": "Fixed monthly essentials", "amount": 350, "done": False, "meta": "Fixed"},
@@ -213,7 +213,7 @@ def generate_space_from_prompt(prompt: str) -> dict:
             {"id": "g3", "text": "Savings target", "amount": 250, "done": False, "meta": "Goal"},
         ]
     elif any(k in low for k in ("trip", "travel", "flight", "hotel", "سفر", "رحلة", "فندق")):
-        kind, icon, accent = "planner", "compass", "#7b61ff"
+        kind, icon, accent = "planner", "compass", "#EF4444"
         title = p[:42] if len(p) <= 42 else "Trip Planner"
         items = [
             {"id": "g1", "text": "Compare flight options & layovers", "done": False, "meta": "Step 1"},
@@ -238,7 +238,7 @@ def generate_space_from_prompt(prompt: str) -> dict:
             {"id": "g3", "text": "Draft prototype concepts", "done": False, "meta": "Draft"},
         ]
     else:
-        kind, icon, accent = "tracker", "sparkles", "#64FFDA"
+        kind, icon, accent = "tracker", "sparkles", "#F97316"
         title = p[:42] if p else "Custom Space"
         items = [
             {"id": "g1", "text": f"Define milestone 1 for: {title[:30]}", "done": False, "meta": "Now"},

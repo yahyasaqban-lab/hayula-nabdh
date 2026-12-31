@@ -24,11 +24,14 @@ class _HayulaNabdhAppState extends State<HayulaNabdhApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF0A0A0F),
+        scaffoldBackgroundColor: const Color(0xFF111827),
         colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF64FFDA),
-          secondary: Color(0xFF7B61FF),
-          surface: Color(0xFF141625),
+          primary: Color(0xFFF97316),
+          secondary: Color(0xFFFACC15),
+          error: Color(0xFFEF4444),
+          surface: Color(0xFF161F30),
+          onPrimary: Color(0xFF111827),
+          onSurface: Color(0xFFFAF8F4),
         ),
         useMaterial3: true,
       ),
@@ -167,12 +170,12 @@ class _NabdhHomeShellState extends State<NabdhHomeShell> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF11121C),
+        backgroundColor: const Color(0xFF111827),
         title: Text(
-          ar ? '🐉 هيولى نبض' : '🐉 Hayula Nabdh',
+          ar ? 'هيولى نبض' : 'Hayula Nabdh',
           style: const TextStyle(
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF64FFDA),
+            fontWeight: FontWeight.w700,
+            color: Color(0xFFFAF8F4),
           ),
         ),
         actions: [
@@ -325,7 +328,7 @@ class _NabdhHomeShellState extends State<NabdhHomeShell> {
                 child: Text(snap.toWidgetPayload()['nabdh_brief_preview'] ?? ''),
               ),
               trailing: IconButton(
-                icon: const Icon(Icons.auto_fix_high, color: Color(0xFF64FFDA)),
+                icon: const Icon(Icons.auto_fix_high, color: Color(0xFFF97316)),
                 onPressed: () async {
                   await _api.generateBrief(lang: ar ? 'ar' : 'en');
                   _refresh();
@@ -345,7 +348,7 @@ class _NabdhHomeShellState extends State<NabdhHomeShell> {
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF64FFDA),
+              color: Color(0xFFF97316),
             ),
           ),
           Text(label, style: const TextStyle(fontSize: 12, color: Colors.white60)),
@@ -417,7 +420,7 @@ class _NabdhHomeShellState extends State<NabdhHomeShell> {
             subtitle: Text('${stats['done'] ?? 0}/${stats['total'] ?? 0} · ${sp['kind']}'),
             trailing: Text(
               '${stats['progress'] ?? 0}%',
-              style: const TextStyle(color: Color(0xFF64FFDA), fontWeight: FontWeight.bold),
+              style: const TextStyle(color: Color(0xFFF97316), fontWeight: FontWeight.bold),
             ),
           ),
         );
@@ -496,7 +499,7 @@ class _NabdhHomeShellState extends State<NabdhHomeShell> {
               leading: Icon(
                 Icons.circle,
                 size: 12,
-                color: online ? const Color(0xFF64FFDA) : const Color(0xFFFF5C7A),
+                color: online ? const Color(0xFFF97316) : const Color(0xFFEF4444),
               ),
               title: Text((ar ? n['name_ar'] : n['name']).toString()),
               subtitle: Text(':${n['port']} · ${n['role']}'),

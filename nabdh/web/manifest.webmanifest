@@ -1,12 +1,12 @@
 {
   "name": "Hayula Nabdh — هيولى نبض",
   "short_name": "Nabdh · نبض",
-  "description": "Local-first personal AI agent combining proactive briefs, customizable mobile widgets, Spaces, voice avatar, and Hayula Agent Network.",
+  "description": "Sovereign, local-first personal AI agent by Hayula AI Lab combining proactive briefs, customizable mobile widgets, Spaces, voice avatar, and Hayula Agent Network.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0a0a0f",
-  "theme_color": "#0a0a0f",
+  "background_color": "#111827",
+  "theme_color": "#111827",
   "icons": [
     {
       "src": "/static/icons/nabdh-icon.svg",

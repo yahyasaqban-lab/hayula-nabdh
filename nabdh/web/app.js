@@ -433,7 +433,7 @@ function renderHomeWidgets() {
           </div>
           <div class="goal-ring-row" style="margin-bottom:10px">
             <svg class="ring-svg" viewBox="0 0 60 60" aria-hidden="true">
-              <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#64FFDA"/><stop offset="100%" stop-color="#7b61ff"/></linearGradient></defs>
+              <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#EF4444"/><stop offset="50%" stop-color="#F97316"/><stop offset="100%" stop-color="#FACC15"/></linearGradient></defs>
               <circle class="ring-bg" cx="30" cy="30" r="24"/>
               <circle class="ring-fg" cx="30" cy="30" r="24" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
             </svg>
@@ -535,7 +535,7 @@ function spaceTileHtml(sp) {
     ? `${sp.stats.spent} ${sp.currency || 'USD'}`
     : `${sp.stats?.done || 0}/${sp.stats?.total || 0}`;
   return `
-    <button type="button" class="space-tile" onclick="openSpaceDetail('${esc(sp.slug)}')" style="border-top:2px solid ${esc(sp.accent || '#64FFDA')}">
+    <button type="button" class="space-tile" onclick="openSpaceDetail('${esc(sp.slug)}')" style="border-top:2px solid ${esc(sp.accent || '#F97316')}">
       <div class="sp-top">
         <span style="font-size:1.25rem">${spaceIcon(sp.icon)}</span>
         <span class="sp-kind">${esc(sp.kind)}</span>
