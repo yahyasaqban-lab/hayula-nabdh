@@ -67,6 +67,7 @@ body {
 .hayula-bar {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  direction: ltr;
   height: 4px;
   width: 100%;
   position: sticky;

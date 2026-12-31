@@ -55,7 +55,7 @@ const I18N = {
     connectors_title: '🔌 التطبيقات المربوطة وصلاحياتها',
     connectors_sub: 'تحكم في كل تطبيق: قراءة فقط، استئذان، أو تلقائي — مع إلغاء الربط بضغطة واحدة',
     link_app: 'ربط تطبيق',
-    persona_title: '🐉 تخصيص وكيلك (الاسم، الشخصية، الصوت)',
+    persona_title: 'تخصيص وكيلك (الاسم، الشخصية، الصوت)',
     agent_name_ar: 'اسم الوكيل بالعربية',
     agent_name_en: 'اسم الوكيل بالإنجليزية',
     persona_mode: 'نمط الشخصية',
@@ -151,7 +151,7 @@ const I18N = {
     connectors_title: '🔌 Connected Apps & Permissions',
     connectors_sub: 'Control each app: Read Only, Ask, or Auto — with one-tap revoke',
     link_app: 'Link App',
-    persona_title: '🐉 Personalize Your Agent (Name, Tone, Voice)',
+    persona_title: 'Personalize Your Agent (Name, Tone, Voice)',
     agent_name_ar: 'Agent Name (Arabic)',
     agent_name_en: 'Agent Name (English)',
     persona_mode: 'Persona Style',
@@ -359,7 +359,7 @@ function renderHomeWidgets() {
               <img src="/static/icons/nabdh-icon.svg" alt="" style="width:42px;height:42px" aria-hidden="true">
             </button>
             <div class="hero-copy">
-              <div class="hero-greeting">${esc(t('greeting'))} ${esc(agentName)} 🐉</div>
+              <div class="hero-greeting">${esc(t('greeting'))} ${esc(agentName)}</div>
               <p class="hero-sub">${esc(t('hero_ready'))}</p>
               <div class="quick-pills">
                 <button type="button" class="pill-btn accent" onclick="openVoiceDialog()">🎙️ ${esc(t('voice_btn'))}</button>
@@ -961,7 +961,7 @@ async function savePersonaProfile() {
       tone: document.getElementById('prof-tone').value.trim(),
     }),
   });
-  toast('🐉 Persona saved');
+  toast('Persona saved');
   refreshAll();
 }
 
@@ -1037,7 +1037,7 @@ async function sendChatMessage(text, speakBack = false) {
     const r = await api('/api/chat', { method: 'POST', body: JSON.stringify({ message: clean, lang: state.lang }) });
     const reply = r.choices?.[0]?.message?.content || r.error || '...';
     const model = r.model || 'nabdh';
-    appendChatMessage('agent', reply, `🐉 ${model}`);
+    appendChatMessage('agent', reply, `${model}`);
     if (r.created_space || r.created_goal || r.created_ticket) refreshAll();
     if (speakBack) speakText(reply);
     else setVoiceState('idle');
@@ -1147,9 +1147,9 @@ document.addEventListener('DOMContentLoaded', () => {
   appendChatMessage(
     'agent',
     state.lang === 'ar'
-      ? '🐉 أهلاً! أنا هيولى نبض — وكيلك الشخصي المحلي. يمكنك سؤالي عن أي شيء، أو كتابة «اصنع مساحة ...» لبناء ودجت جديد.'
-      : '🐉 Hi! I am Hayula Nabdh — your local personal AI agent. Ask me anything, or type "build space: ..." to create an interactive Space.',
-    '🐉 Hayula Nabdh'
+      ? 'أهلاً! أنا هيولى نبض — وكيلك الشخصي المحلي. يمكنك سؤالي عن أي شيء، أو كتابة «اصنع مساحة ...» لبناء ودجت جديد.'
+      : 'Hi! I am Hayula Nabdh — your local personal AI agent. Ask me anything, or type "build space: ..." to create an interactive Space.',
+    'Hayula Nabdh'
   );
 
   if ('serviceWorker' in navigator) {
